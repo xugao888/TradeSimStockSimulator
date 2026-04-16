@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeSim — Portfolio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #2b2b2b;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        nav {
+            background: #3c3f41;
+            border-bottom: 1px solid #4e5157;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-logo { font-size: 20px; font-weight: 700; color: #26a69a; }
+
+        .nav-links { display: flex; gap: 8px; }
+
+        .nav-links a {
+            padding: 8px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover { color: #e0e0e0; background: #4e5157; }
+        .nav-links a.active { color: #26a69a; background: #1a2e2c; }
+
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+
+        .balance-badge {
+            background: #1a2e2c;
+            color: #26a69a;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            padding: 7px 14px;
+            background: transparent;
+            border: 1px solid #4e5157;
+            border-radius: 8px;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover { border-color: #ef5350; color: #ef5350; }
+
+        .main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .page-title {
+            margin-bottom: 24px;
+        }
+
+        .page-title h2 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .page-title p {
+            color: #888;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* SUMMARY CARDS */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            background: #3c3f41;
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid #4e5157;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-value {
+            font-size: 22px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .summary-sub {
+            font-size: 12px;
+            margin-top: 4px;
+            color: #888;
+        }
+
+        .positive { color: #26a69a; }
+        .negative { color: #ef5350; }
+
+        /* HOLDINGS TABLE */
+        .holdings-section {
+            background: #3c3f41;
+            border-radius: 16px;
+            border: 1px solid #4e5157;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .section-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #4e5157;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .section-badge {
+            background: #2b2b2b;
+            color: #888;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            padding: 12px 24px;
+            text-align: left;
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #4e5157;
+            font-weight: 500;
+        }
+
+        thead th:last-child { text-align: right; }
+
+        tbody tr {
+            border-bottom: 1px solid #323232;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: #323232; }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 16px 24px;
+            font-size: 14px;
+        }
+
+        tbody td:last-child { text-align: right; }
+
+        .stock-symbol {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .stock-company {
+            font-size: 12px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .gain-loss {
+            font-weight: 600;
+        }
+
+        .pnl-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .pnl-positive {
+            background: #1f2d27;
+            color: #26a69a;
+        }
+
+        .pnl-negative {
+            background: #2d1a1a;
+            color: #ef5350;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            padding: 60px 24px;
+            text-align: center;
+            color: #888;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: #e0e0e0;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            padding: 10px 24px;
+            background: #26a69a;
+            color: #2b2b2b;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* LOADING */
+        .loading-state {
+            padding: 40px 24px;
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #4e5157;
+            border-top-color: #26a69a;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ALLOCATION BAR */
+        .allocation-section {
+            background: #3c3f41;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #4e5157;
+        }
+
+        .allocation-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .allocation-item {
+            margin-bottom: 14px;
+        }
+
+        .allocation-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .allocation-bar-bg {
+            height: 6px;
+            background: #2b2b2b;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .allocation-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: #26a69a;
+            transition: width 0.6s ease;
+        }
+
+        @media (max-width: 768px) {
+            .summary-grid { grid-template-columns: repeat(2, 1fr); }
+            thead th:nth-child(3),
+            tbody td:nth-child(3),
+            thead th:nth-child(4),
+            tbody td:nth-child(4) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-logo">📈 TradeSim</div>
+    <div class="nav-links">
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/settings.html">Settings</a>
+        <a href="/portfolio.html" class="active">Portfolio</a>
+        <a href="/history.html">History</a>
+    </div>
+    <div class="nav-right">
+        <div class="balance-badge">💰 $<span id="nav-balance">0.00</span></div>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="main">
+    <div class="page-title">
+        <h2>📊 My Portfolio</h2>
+        <p>Live prices updated on every page load</p>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="summary-grid">
+        <div class="summary-card">
+            <div class="summary-label">Total Account Value</div>
+            <div class="summary-value" id="total-value">—</div>
+            <div class="summary-sub">Cash + Holdings</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Cash Balance</div>
+            <div class="summary-value positive" id="cash-balance">—</div>
+            <div class="summary-sub">Available to trade</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Invested Value</div>
+            <div class="summary-value" id="invested-value">—</div>
+            <div class="summary-sub">Current market value</div>
+        </div>
+        <div class="summary-card">
+            <div class="summary-label">Total Gain / Loss</div>
+            <div class="summary-value" id="total-gain-loss">—</div>
+            <div class="summary-sub" id="gain-loss-percent">—</div>
+        </div>
+    </div>
+
+    <!-- HOLDINGS TABLE -->
+    <div class="holdings-section">
+        <div class="section-header">
+            <h3>🏦 Current Holdings</h3>
+            <span class="section-badge" id="holdings-count">0 stocks</span>
+        </div>
+        <div id="holdings-container">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <div>Loading your portfolio...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALLOCATION -->
+    <div class="allocation-section" id="allocation-section"
+         style="display:none">
+        <h3>📈 Portfolio Allocation</h3>
+        <div id="allocation-bars"></div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8080/api';
+    const token = localStorage.getItem('token');
+
+    if (!token) window.location.href = '/index.html';
+
+    function authHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        };
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = '/index.html';
+    }
+
+    function fmt(num) {
+        return '$' + parseFloat(num).toLocaleString('en-US',
+            { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function loadPortfolio() {
+        try {
+            const res = await fetch(`${API}/portfolio/summary`,
+                { headers: authHeaders() });
+            const data = await res.json();
+
+            if (!res.ok) {
+                document.getElementById('holdings-container').innerHTML =
+                    '<div class="loading-state">Failed to load portfolio</div>';
+                return;
+            }
+
+            // Update nav balance
+            document.getElementById('nav-balance').textContent =
+                parseFloat(data.cashBalance).toFixed(2);
+            localStorage.setItem('balance', data.cashBalance);
+
+            // Update summary cards
+            document.getElementById('total-value').textContent =
+                fmt(data.totalAccountValue);
+            document.getElementById('cash-balance').textContent =
+                fmt(data.cashBalance);
+            document.getElementById('invested-value').textContent =
+                fmt(data.currentPortfolioValue);
+
+            const gainLossEl = document.getElementById('total-gain-loss');
+            const gainLossPercentEl =
+                document.getElementById('gain-loss-percent');
+            const isPositive = data.totalGainLoss >= 0;
+
+            gainLossEl.textContent = (isPositive ? '+' : '') +
+                fmt(data.totalGainLoss);
+            gainLossEl.className = 'summary-value ' +
+                (isPositive ? 'positive' : 'negative');
+
+            gainLossPercentEl.textContent = (isPositive ? '▲ +' : '▼ ') +
+                data.totalGainLossPercent + '%';
+            gainLossPercentEl.className =
+                isPositive ? 'summary-sub positive' : 'summary-sub negative';
+
+            // Render holdings table
+            const container =
+                document.getElementById('holdings-container');
+            const holdings = data.holdings;
+
+            document.getElementById('holdings-count').textContent =
+                holdings.length + ' stock' +
+                (holdings.length !== 1 ? 's' : '');
+
+            if (holdings.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <h3>No holdings yet</h3>
+                        <p>Start trading to build your portfolio</p>
+                        <a href="/dashboard.html" class="btn-primary">
+                            Go to Dashboard
+                        </a>
+                    </div>`;
+                return;
+            }
+
+            // Build table
+            let rows = '';
+            holdings.forEach(h => {
+                const isProfit = h.gainLoss >= 0;
+                const sign = isProfit ? '+' : '';
+                rows += `
+                    <tr>
+                        <td>
+                            <div class="stock-symbol">${h.symbol}</div>
+                            <div class="stock-company">
+                                ${h.companyName || h.symbol}
+                            </div>
+                        </td>
+                        <td>${h.quantity} shares</td>
+                        <td>${fmt(h.avgBuyPrice)}</td>
+                        <td>${fmt(h.currentPrice)}</td>
+                        <td>${fmt(h.currentValue)}</td>
+                        <td>
+                            <div class="gain-loss
+                                ${isProfit ? 'positive' : 'negative'}">
+                                ${sign}${fmt(h.gainLoss)}
+                            </div>
+                            <span class="pnl-badge
+                                ${isProfit ? 'pnl-positive' : 'pnl-negative'}">
+                                ${sign}${h.gainLossPercent}%
+                            </span>
+                        </td>
+                    </tr>`;
+            });
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Stock</th>
+                            <th>Quantity</th>
+                            <th>Avg Buy</th>
+                            <th>Current Price</th>
+                            <th>Market Value</th>
+                            <th>Gain / Loss</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+
+            // Allocation bars
+            if (holdings.length > 0 && data.currentPortfolioValue > 0) {
+                const allocSection =
+                    document.getElementById('allocation-section');
+                allocSection.style.display = 'block';
+                const barsContainer =
+                    document.getElementById('allocation-bars');
+                let barsHtml = '';
+
+                holdings.forEach(h => {
+                    const pct = ((h.currentValue / data.totalAccountValue)
+                        * 100).toFixed(1);
+                    barsHtml += `
+                        <div class="allocation-item">
+                            <div class="allocation-header">
+                                <span>${h.symbol}</span>
+                                <span>${pct}%</span>
+                            </div>
+                            <div class="allocation-bar-bg">
+                                <div class="allocation-bar-fill"
+                                     style="width:${pct}%"></div>
+                            </div>
+                        </div>`;
+                });
+
+                // Cash allocation
+                const cashPct = ((data.cashBalance /
+                    data.totalAccountValue) * 100).toFixed(1);
+                barsHtml += `
+                    <div class="allocation-item">
+                        <div class="allocation-header">
+                            <span>💰 Cash</span>
+                            <span>${cashPct}%</span>
+                        </div>
+                        <div class="allocation-bar-bg">
+                            <div class="allocation-bar-fill"
+                                 style="width:${cashPct}%;
+                                        background:#888"></div>
+                        </div>
+                    </div>`;
+
+                barsContainer.innerHTML = barsHtml;
+            }
+
+        } catch (err) {
+            document.getElementById('holdings-container').innerHTML =
+                '<div class="loading-state">Error loading portfolio</div>';
+        }
+    }
+
+    loadPortfolio();
+</script>
+</body>
+</html>

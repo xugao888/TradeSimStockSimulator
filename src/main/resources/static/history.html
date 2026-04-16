@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeSim — Trade History</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #2b2b2b;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        nav {
+            background: #3c3f41;
+            border-bottom: 1px solid #4e5157;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-logo { font-size: 20px; font-weight: 700; color: #26a69a; }
+
+        .nav-links { display: flex; gap: 8px; }
+
+        .nav-links a {
+            padding: 8px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover { color: #e0e0e0; background: #4e5157; }
+        .nav-links a.active { color: #26a69a; background: #1a2e2c; }
+
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+
+        .balance-badge {
+            background: #1a2e2c;
+            color: #26a69a;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            padding: 7px 14px;
+            background: transparent;
+            border: 1px solid #4e5157;
+            border-radius: 8px;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover { border-color: #ef5350; color: #ef5350; }
+
+        .main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .page-title {
+            margin-bottom: 24px;
+        }
+
+        .page-title h2 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .page-title p {
+            color: #888;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        /* STATS ROW */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #3c3f41;
+            border-radius: 14px;
+            padding: 18px 20px;
+            border: 1px solid #4e5157;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .positive { color: #26a69a; }
+        .negative { color: #ef5350; }
+
+        /* FILTERS */
+        .filters {
+            background: #3c3f41;
+            border-radius: 14px;
+            padding: 16px 20px;
+            border: 1px solid #4e5157;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid #4e5157;
+            background: transparent;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: #26a69a;
+            color: #2b2b2b;
+            border-color: #26a69a;
+            font-weight: 600;
+        }
+
+        .filter-btn.buy-active {
+            background: #1f2d27;
+            color: #26a69a;
+            border-color: #26a69a;
+        }
+
+        .filter-btn.sell-active {
+            background: #2d1a1a;
+            color: #ef5350;
+            border-color: #ef5350;
+        }
+
+        .search-input {
+            margin-left: auto;
+            padding: 7px 14px;
+            background: #2b2b2b;
+            border: 1px solid #4e5157;
+            border-radius: 20px;
+            color: #e0e0e0;
+            font-size: 13px;
+            outline: none;
+            width: 160px;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus { border-color: #26a69a; }
+
+        /* TABLE */
+        .history-section {
+            background: #3c3f41;
+            border-radius: 16px;
+            border: 1px solid #4e5157;
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid #4e5157;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .section-badge {
+            background: #2b2b2b;
+            color: #888;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            padding: 12px 24px;
+            text-align: left;
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #4e5157;
+            font-weight: 500;
+        }
+
+        thead th:last-child { text-align: right; }
+
+        tbody tr {
+            border-bottom: 1px solid #323232;
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: #323232; }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 14px 24px;
+            font-size: 14px;
+        }
+
+        tbody td:last-child { text-align: right; }
+
+        .trade-type-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-buy {
+            background: #1f2d27;
+            color: #26a69a;
+        }
+
+        .badge-sell {
+            background: #2d1a1a;
+            color: #ef5350;
+        }
+
+        .symbol-text {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .date-text {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .total-value {
+            font-weight: 600;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            padding: 60px 24px;
+            text-align: center;
+            color: #888;
+        }
+
+        .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: #e0e0e0;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p { font-size: 14px; margin-bottom: 20px; }
+
+        .btn-primary {
+            display: inline-block;
+            padding: 10px 24px;
+            background: #26a69a;
+            color: #2b2b2b;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* LOADING */
+        .loading-state {
+            padding: 40px 24px;
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #4e5157;
+            border-top-color: #26a69a;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 20px;
+            border-top: 1px solid #4e5157;
+        }
+
+        .page-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #4e5157;
+            background: transparent;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover { border-color: #26a69a; color: #26a69a; }
+        .page-btn.active { background: #26a69a; color: #2b2b2b;
+            border-color: #26a69a; font-weight: 600; }
+        .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        @media (max-width: 768px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            thead th:nth-child(4),
+            tbody td:nth-child(4) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-logo">📈 TradeSim</div>
+    <div class="nav-links">
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/settings.html">Settings</a>
+        <a href="/portfolio.html">Portfolio</a>
+        <a href="/history.html" class="active">History</a>
+    </div>
+    <div class="nav-right">
+        <div class="balance-badge">💰 $<span id="nav-balance">0.00</span></div>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="main">
+    <div class="page-title">
+        <h2>📋 Trade History</h2>
+        <p>Complete record of all your trades</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Total Trades</div>
+            <div class="stat-value" id="stat-total">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Bought</div>
+            <div class="stat-value positive" id="stat-bought">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Sold</div>
+            <div class="stat-value negative" id="stat-sold">—</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Unique Stocks</div>
+            <div class="stat-value" id="stat-unique">—</div>
+        </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+        <span class="filter-label">Filter:</span>
+        <button class="filter-btn active"
+                onclick="setFilter('ALL', this)">All</button>
+        <button class="filter-btn"
+                onclick="setFilter('BUY', this)">Buys only</button>
+        <button class="filter-btn"
+                onclick="setFilter('SELL', this)">Sells only</button>
+        <input class="search-input"
+               type="text"
+               id="symbol-search"
+               placeholder="Search symbol..."
+               oninput="applyFilters()">
+    </div>
+
+    <!-- HISTORY TABLE -->
+    <div class="history-section">
+        <div class="section-header">
+            <h3>🗂 All Transactions</h3>
+            <span class="section-badge" id="trade-count">0 trades</span>
+        </div>
+        <div id="history-container">
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <div>Loading trade history...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8080/api';
+    const token = localStorage.getItem('token');
+
+    if (!token) window.location.href = '/index.html';
+
+    function authHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        };
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = '/index.html';
+    }
+
+    function fmt(num) {
+        return '$' + parseFloat(num).toLocaleString('en-US',
+            { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDate(dateStr) {
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric'
+        }) + ' ' + date.toLocaleTimeString('en-GB', {
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    let allTrades = [];
+    let currentFilter = 'ALL';
+    const PAGE_SIZE = 15;
+    let currentPage = 1;
+
+    function setFilter(type, btn) {
+        currentFilter = type;
+        currentPage = 1;
+        document.querySelectorAll('.filter-btn')
+            .forEach(b => b.classList.remove(
+                'active', 'buy-active', 'sell-active'));
+        if (type === 'ALL') btn.classList.add('active');
+        else if (type === 'BUY') btn.classList.add('buy-active');
+        else btn.classList.add('sell-active');
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const symbolSearch = document.getElementById('symbol-search')
+            .value.toUpperCase().trim();
+        let filtered = allTrades;
+
+        if (currentFilter !== 'ALL') {
+            filtered = filtered.filter(t => t.tradeType === currentFilter);
+        }
+
+        if (symbolSearch) {
+            filtered = filtered.filter(t =>
+                t.symbol.includes(symbolSearch));
+        }
+
+        renderTable(filtered);
+    }
+
+    function renderTable(trades) {
+        const container = document.getElementById('history-container');
+        document.getElementById('trade-count').textContent =
+            trades.length + ' trade' + (trades.length !== 1 ? 's' : '');
+
+        if (trades.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="icon">📭</div>
+                    <h3>No trades found</h3>
+                    <p>Try adjusting your filters or make your first trade</p>
+                    <a href="/dashboard.html" class="btn-primary">
+                        Go to Dashboard
+                    </a>
+                </div>`;
+            return;
+        }
+
+        // Paginate
+        const totalPages = Math.ceil(trades.length / PAGE_SIZE);
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const paginated = trades.slice(start, start + PAGE_SIZE);
+
+        let rows = '';
+        paginated.forEach(t => {
+            const isBuy = t.tradeType === 'BUY';
+            rows += `
+                <tr>
+                    <td>
+                        <span class="trade-type-badge
+                            ${isBuy ? 'badge-buy' : 'badge-sell'}">
+                            ${isBuy ? '▲ BUY' : '▼ SELL'}
+                        </span>
+                    </td>
+                    <td><span class="symbol-text">${t.symbol}</span></td>
+                    <td>${t.quantity} shares</td>
+                    <td>${fmt(t.priceAtTrade)}</td>
+                    <td class="total-value
+                        ${isBuy ? 'negative' : 'positive'}">
+                        ${isBuy ? '-' : '+'}${fmt(t.totalValue)}
+                    </td>
+                    <td class="date-text">${formatDate(t.tradeTime)}</td>
+                </tr>`;
+        });
+
+        // Pagination buttons
+        let paginationHtml = '';
+        if (totalPages > 1) {
+            paginationHtml = '<div class="pagination">';
+            paginationHtml += `<button class="page-btn"
+                onclick="changePage(${currentPage - 1})"
+                ${currentPage === 1 ? 'disabled' : ''}>← Prev</button>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                paginationHtml += `<button class="page-btn
+                    ${i === currentPage ? 'active' : ''}"
+                    onclick="changePage(${i})">${i}</button>`;
+            }
+
+            paginationHtml += `<button class="page-btn"
+                onclick="changePage(${currentPage + 1})"
+                ${currentPage === totalPages ? 'disabled' : ''}>
+                Next →</button>`;
+            paginationHtml += '</div>';
+        }
+
+        container.innerHTML = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Symbol</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Total Value</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+            ${paginationHtml}`;
+    }
+
+    function changePage(page) {
+        const symbolSearch = document.getElementById('symbol-search')
+            .value.toUpperCase().trim();
+        let filtered = allTrades;
+        if (currentFilter !== 'ALL') {
+            filtered = filtered.filter(t => t.tradeType === currentFilter);
+        }
+        if (symbolSearch) {
+            filtered = filtered.filter(t => t.symbol.includes(symbolSearch));
+        }
+        const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+        if (page < 1 || page > totalPages) return;
+        currentPage = page;
+        renderTable(filtered);
+    }
+
+    async function loadHistory() {
+        try {
+            const [tradesRes, portfolioRes] = await Promise.all([
+                fetch(`${API}/portfolio/trades`,
+                    { headers: authHeaders() }),
+                fetch(`${API}/portfolio/summary`,
+                    { headers: authHeaders() })
+            ]);
+
+            const trades = await tradesRes.json();
+            const portfolio = await portfolioRes.json();
+
+            // Update balance
+            document.getElementById('nav-balance').textContent =
+                parseFloat(portfolio.cashBalance).toFixed(2);
+
+            allTrades = trades;
+
+            // Calculate stats
+            const buyTrades = trades.filter(t => t.tradeType === 'BUY');
+            const sellTrades = trades.filter(t => t.tradeType === 'SELL');
+            const totalBought = buyTrades.reduce(
+                (sum, t) => sum + t.totalValue, 0);
+            const totalSold = sellTrades.reduce(
+                (sum, t) => sum + t.totalValue, 0);
+            const uniqueSymbols = new Set(trades.map(t => t.symbol)).size;
+
+            document.getElementById('stat-total').textContent =
+                trades.length;
+            document.getElementById('stat-bought').textContent =
+                fmt(totalBought);
+            document.getElementById('stat-sold').textContent =
+                fmt(totalSold);
+            document.getElementById('stat-unique').textContent =
+                uniqueSymbols;
+
+            renderTable(trades);
+
+        } catch (err) {
+            document.getElementById('history-container').innerHTML =
+                '<div class="loading-state">Error loading trade history</div>';
+        }
+    }
+
+    loadHistory();
+</script>
+</body>
+</html>

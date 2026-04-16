@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeSim — Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #2b2b2b;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        /* NAV */
+        nav {
+            background: #3c3f41;
+            border-bottom: 1px solid #4e5157;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #26a69a;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-links a {
+            padding: 8px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .nav-links a:hover { color: #e0e0e0; background: #4e5157; }
+        .nav-links a.active { color: #26a69a; background: #1a2e2c; }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .balance-badge {
+            background: #1a2e2c;
+            color: #26a69a;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            padding: 7px 14px;
+            background: transparent;
+            border: 1px solid #4e5157;
+            border-radius: 8px;
+            color: #888;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover { border-color: #ef5350; color: #ef5350; }
+
+        /* MAIN */
+        .main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .welcome {
+            margin-bottom: 32px;
+        }
+
+        .welcome h2 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .welcome p {
+            color: #888;
+            margin-top: 4px;
+            font-size: 14px;
+        }
+
+        /* SEARCH */
+        .search-section {
+            background: #3c3f41;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #4e5157;
+            margin-bottom: 24px;
+        }
+
+        .search-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #e0e0e0;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 12px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 12px 16px;
+            background: #2b2b2b;
+            border: 1px solid #4e5157;
+            border-radius: 10px;
+            color: #e0e0e0;
+            font-size: 15px;
+            outline: none;
+            text-transform: uppercase;
+            transition: border-color 0.2s;
+        }
+
+        .search-bar input:focus { border-color: #26a69a; }
+
+        .btn-search {
+            padding: 12px 24px;
+            background: #26a69a;
+            color: #2b2b2b;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-search:hover { opacity: 0.9; }
+
+        /* QUOTE CARD */
+        .quote-card {
+            display: none;
+            margin-top: 20px;
+            background: #2b2b2b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #4e5157;
+        }
+
+        .quote-card.show { display: block; }
+
+        .quote-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .quote-symbol {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .quote-company {
+            font-size: 13px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .quote-price {
+            text-align: right;
+        }
+
+        .quote-price .price {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .quote-price .change {
+            font-size: 14px;
+            margin-top: 2px;
+        }
+
+        .positive { color: #26a69a; }
+        .negative { color: #ef5350; }
+
+        .quote-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: #3c3f41;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* TRADE FORM */
+        .trade-form {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .trade-form input {
+            width: 120px;
+            padding: 10px 14px;
+            background: #3c3f41;
+            border: 1px solid #4e5157;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .trade-form input:focus { border-color: #26a69a; }
+
+        .btn-buy {
+            padding: 10px 24px;
+            background: #26a69a;
+            color: #2b2b2b;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-sell {
+            padding: 10px 24px;
+            background: transparent;
+            color: #ef5350;
+            border: 1px solid #ef5350;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-buy:hover { opacity: 0.9; }
+        .btn-sell:hover { background: #ef5350; color: #2b2b2b; }
+
+        .trade-message {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .trade-message.success {
+            background: #1f2d27;
+            color: #26a69a;
+            border: 1px solid #1e3832;
+            display: block;
+        }
+
+        .trade-message.error {
+            background: #2d1a1a;
+            color: #ef5350;
+            border: 1px solid #3d1f1f;
+            display: block;
+        }
+
+        /* WATCHLIST */
+        .watchlist-section {
+            background: #3c3f41;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #4e5157;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .watchlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .watchlist-item {
+            background: #2b2b2b;
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid #4e5157;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .watchlist-item:hover { border-color: #26a69a; }
+
+        .watchlist-symbol {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .watchlist-price {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .watchlist-change {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .loading {
+            color: #888;
+            font-size: 13px;
+            padding: 8px 0;
+        }
+
+        /* SPINNER */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #4e5157;
+            border-top-color: #26a69a;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <div class="nav-logo">📈 TradeSim</div>
+    <div class="nav-links">
+        <a href="/dashboard.html" class="active">Dashboard</a>
+        <a href="/settings.html">Settings</a>
+        <a href="/portfolio.html">Portfolio</a>
+        <a href="/history.html">History</a>
+    </div>
+    <div class="nav-right">
+        <div class="balance-badge">💰 $<span id="nav-balance">0.00</span></div>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="welcome">
+        <h2>Welcome back, <span id="username-display"></span> 👋</h2>
+        <p>Search for a stock to get started</p>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-section">
+        <h3>🔍 Stock Search & Trade</h3>
+        <div class="search-bar">
+            <input type="text"
+                   id="symbol-input"
+                   placeholder="Enter symbol e.g. AAPL"
+                   onkeypress="if(event.key==='Enter') searchStock()">
+            <button class="btn-search" onclick="searchStock()">Get Quote</button>
+        </div>
+
+        <!-- QUOTE RESULT -->
+        <div class="quote-card" id="quote-card">
+            <div class="quote-header">
+                <div>
+                    <div class="quote-symbol" id="q-symbol"></div>
+                    <div class="quote-company" id="q-company"></div>
+                </div>
+                <div class="quote-price">
+                    <div class="price" id="q-price"></div>
+                    <div class="change" id="q-change"></div>
+                </div>
+            </div>
+
+            <div class="quote-stats">
+                <div class="stat">
+                    <div class="stat-label">Open</div>
+                    <div class="stat-value" id="q-open"></div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">High</div>
+                    <div class="stat-value" id="q-high"></div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Low</div>
+                    <div class="stat-value" id="q-low"></div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Prev Close</div>
+                    <div class="stat-value" id="q-prev"></div>
+                </div>
+            </div>
+
+            <div class="trade-form">
+                <span style="font-size:14px;color:#888">Quantity:</span>
+                <input type="number" id="quantity" value="1" min="1">
+                <button class="btn-buy" onclick="executeTrade('BUY')">Buy</button>
+                <button class="btn-sell" onclick="executeTrade('SELL')">Sell</button>
+            </div>
+            <div class="trade-message" id="trade-message"></div>
+        </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="watchlist-section">
+        <div class="section-header">
+            <h3>⭐ Popular Stocks</h3>
+        </div>
+        <div class="watchlist-grid" id="watchlist-grid">
+            <div class="loading"><span class="spinner"></span>Loading prices...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8080/api';
+    const token = localStorage.getItem('token');
+    const username = localStorage.getItem('username');
+    let currentSymbol = '';
+
+    // Redirect to login if not authenticated
+    if (!token) window.location.href = '/index.html';
+
+    // Display username and balance
+    document.getElementById('username-display').textContent = username;
+    document.getElementById('nav-balance').textContent =
+        parseFloat(localStorage.getItem('balance') || 0).toFixed(2);
+
+    // Auth headers helper
+    function authHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        };
+    }
+
+    // Logout
+    function logout() {
+        localStorage.clear();
+        window.location.href = '/index.html';
+    }
+
+    // Search stock
+    async function searchStock() {
+        const symbol = document.getElementById('symbol-input').value
+                .trim().toUpperCase();
+        if (!symbol) return;
+
+        currentSymbol = symbol;
+        document.getElementById('quote-card').classList.remove('show');
+        document.getElementById('trade-message').className = 'trade-message';
+
+        try {
+            const [quoteRes, profileRes] = await Promise.all([
+                fetch(`${API}/stocks/quote/${symbol}`,
+                    { headers: authHeaders() }),
+                fetch(`${API}/stocks/profile/${symbol}`,
+                    { headers: authHeaders() })
+            ]);
+
+            const quote = await quoteRes.json();
+            const profile = await profileRes.json();
+
+            if (!quoteRes.ok) {
+                alert('Stock not found');
+                return;
+            }
+
+            // Populate quote card
+            document.getElementById('q-symbol').textContent = symbol;
+            document.getElementById('q-company').textContent =
+                profile.name || symbol;
+            document.getElementById('q-price').textContent =
+                '$' + quote.currentPrice.toFixed(2);
+            document.getElementById('q-open').textContent =
+                '$' + quote.openPrice.toFixed(2);
+            document.getElementById('q-high').textContent =
+                '$' + quote.highPrice.toFixed(2);
+            document.getElementById('q-low').textContent =
+                '$' + quote.lowPrice.toFixed(2);
+            document.getElementById('q-prev').textContent =
+                '$' + quote.previousClose.toFixed(2);
+
+            const changeEl = document.getElementById('q-change');
+            const isPositive = quote.change >= 0;
+            changeEl.textContent = (isPositive ? '+' : '') +
+                quote.change.toFixed(2) + ' (' +
+                quote.changePercent.toFixed(2) + '%)';
+            changeEl.className = 'change ' +
+                (isPositive ? 'positive' : 'negative');
+
+            document.getElementById('quote-card').classList.add('show');
+
+        } catch (err) {
+            alert('Error fetching stock data');
+        }
+    }
+
+    // Execute trade
+    async function executeTrade(tradeType) {
+        const quantity = parseInt(document.getElementById('quantity').value);
+        if (!quantity || quantity < 1) {
+            showTradeMessage('Please enter a valid quantity', 'error');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API}/trades/execute`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({
+                    symbol: currentSymbol,
+                    quantity: quantity,
+                    tradeType: tradeType
+                })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                // Update balance display
+                localStorage.setItem('balance', data.remainingBalance);
+                document.getElementById('nav-balance').textContent =
+                    parseFloat(data.remainingBalance).toFixed(2);
+
+                showTradeMessage(
+                    `${tradeType} ${quantity} ${currentSymbol} @
+                    $${data.priceAtTrade.toFixed(2)} —
+                    New balance: $${data.remainingBalance.toFixed(2)}`,
+                    'success'
+                );
+            } else {
+                showTradeMessage(data.error || 'Trade failed', 'error');
+            }
+        } catch (err) {
+            showTradeMessage('Error executing trade', 'error');
+        }
+    }
+
+    function showTradeMessage(text, type) {
+        const el = document.getElementById('trade-message');
+        el.textContent = text;
+        el.className = 'trade-message ' + type;
+    }
+
+    // Load popular stocks watchlist
+    const POPULAR = ['AAPL', 'GOOGL', 'MSFT', 'TSLA', 'NVDA', 'META'];
+
+    async function loadWatchlist() {
+        const grid = document.getElementById('watchlist-grid');
+        grid.innerHTML = '';
+
+        for (const symbol of POPULAR) {
+            try {
+                const res = await fetch(`${API}/stocks/quote/${symbol}`,
+                    { headers: authHeaders() });
+                const quote = await res.json();
+                const isPositive = quote.change >= 0;
+
+                const item = document.createElement('div');
+                item.className = 'watchlist-item';
+                item.onclick = () => {
+                    document.getElementById('symbol-input').value = symbol;
+                    searchStock();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+                item.innerHTML = `
+                    <div class="watchlist-symbol">${symbol}</div>
+                    <div class="watchlist-price">
+                        $${quote.currentPrice.toFixed(2)}
+                    </div>
+                    <div class="watchlist-change
+                        ${isPositive ? 'positive' : 'negative'}">
+                        ${isPositive ? '▲' : '▼'}
+                        ${Math.abs(quote.changePercent).toFixed(2)}%
+                    </div>
+                `;
+                grid.appendChild(item);
+            } catch (err) {
+                console.log('Error loading ' + symbol);
+            }
+        }
+    }
+
+    // Load balance from API to keep it fresh
+    async function refreshBalance() {
+        try {
+            const res = await fetch(`${API}/portfolio/summary`,
+                { headers: authHeaders() });
+            const data = await res.json();
+            localStorage.setItem('balance', data.cashBalance);
+            document.getElementById('nav-balance').textContent =
+                parseFloat(data.cashBalance).toFixed(2);
+        } catch (err) {
+            console.log('Could not refresh balance');
+        }
+    }
+
+    // Init
+    refreshBalance();
+    loadWatchlist();
+</script>
+</body>
+</html>
